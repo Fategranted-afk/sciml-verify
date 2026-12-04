@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sciml-verify"
+version = "0.1.0"
+description = "Automated CI/CD Verification Gate for Stiff ODE/PDE Solvers & Physics-Informed Neural Networks (Dimensional Analysis, Non-Normal Transient Amplification, Invariants & Residuals)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Nick Zhu"}
+]
+dependencies = []
+
+[project.optional-dependencies]
+fast = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.scripts]
+sciml-verify = "sciml_verify.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sciml_verify*"]

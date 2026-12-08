@@ -1,4 +1,4 @@
-"""Command-line CI/CD runner & industry benchmark showcase for sciml-verify."""
+"""Command-line CI/CD runner & industry benchmark showcase for sciml-verify v0.2.0."""
 
 from __future__ import annotations
 
@@ -8,7 +8,10 @@ import math
 from typing import Dict, List, Optional, Sequence
 
 from .dimensions import SI, verify_ode_dimensions
+from .dynamics import InvariantAuditResult
 from .pinn_audit import AuditReport, audit_pinn_solution
+from .quant_arbitrage import HestonFellerResult, SurfaceArbitrageReport, run_quant_surface_benchmark
+from .sbml_qsp import run_sbml_qsp_benchmark
 
 
 def _run_nonnormal_demo() -> AuditReport:
@@ -73,6 +76,25 @@ def _run_benchmarks(choice: str, emit_json: bool = False) -> int:
             print(ph["verified"].to_markdown())
             print(ph["corrupted"].to_markdown())
 
+    if choice in ("all", "sbml"):
+        sb = run_sbml_qsp_benchmark()
+        inv_ok: InvariantAuditResult = sb["verified"]  # type: ignore[assignment]
+        inv_bad: InvariantAuditResult = sb["corrupted"]  # type: ignore[assignment]
+        summary["sbml_qsp"] = {
+            "model_id": sb["model_id"],
+            "moieties_discovered": sb["moieties_discovered"],
+            "verified": inv_ok.to_dict(),
+            "corrupted": inv_bad.to_dict(),
+        }
+        all_expected_ok = all_expected_ok and inv_ok.passed and (not inv_bad.passed)
+        if not emit_json:
+            print(
+                f"# `sciml-verify` SBML ker(S^T) Conservation Audit — {sb['model_id']}\n"
+                f"- Discovered Moiety Laws: {sb['moieties_discovered']}\n"
+                f"- Verified RK4 Passed: `{inv_ok.passed}` (Drifts: {inv_ok.conservation_drifts})\n"
+                f"- Corrupted Surrogate Passed: `{inv_bad.passed}` (Violations: {len(inv_bad.violations)})\n"
+            )
+
     if choice in ("all", "quant"):
         qn = run_quant_blackscholes_benchmark()
         rep_v: AuditReport = qn["verified"]  # type: ignore[assignment]
@@ -92,6 +114,33 @@ def _run_benchmarks(choice: str, emit_json: bool = False) -> int:
             )
             print(rep_c.to_markdown())
 
+    if choice in ("all", "surface"):
+        sf = run_quant_surface_benchmark()
+        s_ok: SurfaceArbitrageReport = sf["surface_verified"]  # type: ignore[assignment]
+        s_bad: SurfaceArbitrageReport = sf["surface_corrupted"]  # type: ignore[assignment]
+        f_ok: HestonFellerResult = sf["feller_verified"]  # type: ignore[assignment]
+        f_bad: HestonFellerResult = sf["feller_corrupted"]  # type: ignore[assignment]
+        summary["quant_surface"] = {
+            "surface_verified": s_ok.to_dict(),
+            "surface_corrupted": s_bad.to_dict(),
+            "feller_verified": f_ok.to_dict(),
+            "feller_corrupted": f_bad.to_dict(),
+        }
+        all_expected_ok = (
+            all_expected_ok
+            and s_ok.passed
+            and (not s_bad.passed)
+            and f_ok.passed
+            and (not f_bad.passed)
+        )
+        if not emit_json:
+            print(s_ok.to_markdown())
+            print(s_bad.to_markdown())
+            print(
+                f"  [Heston Feller Check] Clean ratio={f_ok.feller_ratio:.3f} (PASS={f_ok.passed}) | "
+                f"Violating ratio={f_bad.feller_ratio:.3f} (PASS={f_bad.passed})\n"
+            )
+
     if emit_json:
         print(json.dumps(summary, indent=2))
 
@@ -99,13 +148,13 @@ def _run_benchmarks(choice: str, emit_json: bool = False) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="sciml-verify: ODE/PDE & PINN Verification Gate")
+    parser = argparse.ArgumentParser(description="sciml-verify: ODE/PDE, QSP SBML & Quant Verification Gate")
     parser.add_argument("--demo", action="store_true", help="Run built-in non-normal benchmark audit")
     parser.add_argument(
         "--benchmark",
-        choices=("all", "nonnormal", "pharma", "quant"),
+        choices=("all", "nonnormal", "pharma", "quant", "sbml", "surface"),
         default="",
-        help="Run industry verification benchmarks (Pharma TMDD, Quant Black-Scholes PDE, Non-Normal)",
+        help="Run industry verification benchmarks",
     )
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     args = parser.parse_args(argv)

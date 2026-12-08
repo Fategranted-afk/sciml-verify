@@ -50,6 +50,15 @@ All metrics below are generated deterministically by `python3 -m sciml_verify.cl
    - Collocation residuals ($L_2$ RMS, $L_\infty$, normalized relative $L_2$) via autograd derivatives or 2nd-order non-uniform finite differences;
    - Initial condition error, NaN/Inf screening, positivity/upper bounds, and user-defined algebraic conservation laws;
    - Deterministic `AuditReport.to_json()` and `AuditReport.to_markdown()` output.
+4. **SBML Stoichiometry & Exact Left-Nullspace Moiety Discovery (`sciml_verify.sbml_qsp`, `v0.2.0`)**
+   - Zero-dependency SBML Level 2/3 XML parser extracting the exact rational stoichiometric matrix $S$ (excluding `boundaryCondition` / `constant` species) and computing $\ker(S^T)$ via exact `Fraction` RREF to auto-discover conservation laws (`E + ES = const`, `E - S - P = const`, drift `< 6e-15` vs RK4).
+5. **Quant Option Surface Static Arbitrage & Heston Feller Gate (`sciml_verify.quant_arbitrage`, `v0.2.0`)**
+   - `SR 11-7` / `PRA SS1/23`-aligned static arbitrage checks across rectangular strike–maturity call grids: price bounds, vertical spread slopes ($-e^{-rT} \le \partial_K C \le 0$), butterfly convexity ($\partial_{KK} C \ge 0$), forward-moneyness calendar monotonicity, plus Heston Feller criterion ($2\kappa\theta > \sigma_v^2$).
+
+---
+
+## JOSS Software Paper (`paper/paper.md`)
+A submission-ready manuscript for the *Journal of Open Source Software (JOSS)* documenting `sciml-verify`'s mathematical architecture and industry benchmarks is included in [paper/paper.md](paper/paper.md) and [paper/paper.bib](paper/paper.bib).
 
 ---
 
@@ -95,13 +104,19 @@ sciml_verify/
   dimensions.py               # 7-base SI dimensional homogeneity engine
   dynamics.py                 # Jacobian, stiffness, numerical abscissa & transient gain peak
   pinn_audit.py               # Collocation residual, invariant & PASS/FAIL certificate gate
-  cli.py                      # Command-line CI/CD runner (--benchmark all|pharma|quant|nonnormal)
+  sbml_qsp.py                 # SBML parser & exact rational ker(S^T) conservation discovery
+  quant_arbitrage.py          # SR 11-7 / PRA SS1/23 surface no-arbitrage & Heston Feller gate
+  cli.py                      # Command-line CI/CD runner (--benchmark all|nonnormal|pharma|sbml|quant|surface)
 benchmarks/
   pharma_pkpd_tmdd.py         # Stiff 3D biologics TMDD PK/PD kinetics benchmark
   quant_blackscholes_pde.py   # 31-node Black-Scholes MOL parabolic PDE benchmark
+paper/
+  paper.md                    # Journal of Open Source Software (JOSS) manuscript
+  paper.bib                   # BibTeX references
 tests/
   test_sciml_verify.py        # Core mathematical & invariant tests
   test_benchmarks.py          # Pharma & Quant industry benchmark verification tests
+  test_v02_sbml_and_arbitrage.py  # SBML moiety & option-surface arbitrage tests
 ```
 
 ---

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sciml-verify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Automated CI/CD Verification Gate for Stiff ODE/PDE Solvers & Physics-Informed Neural Networks (Dimensional Analysis, Non-Normal Transient Amplification, Invariants & Residuals)"
 readme = "README.md"
 license = {text = "Apache-2.0"}
